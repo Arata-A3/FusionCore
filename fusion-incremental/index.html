@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FUSION CORE - 理論的インクリメンタルゲーム</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+  <div class="animated-bg"></div>
+
+  <nav class="top-nav">
+    <div id="save-indicator" class="save-status">システムデータ保存完了</div>
+    <div class="nav-controls">
+      <button id="save-btn" title="手動セーブ"><i data-lucide="save"></i></button>
+      <button id="reset-btn" title="全データ初期化" class="btn-danger-ui"><i data-lucide="trash-2"></i></button>
+    </div>
+  </nav>
+
+  <div class="app-container">
+    <header class="main-header">
+      <div class="title-section">
+        <h1 class="glow-text">FUSION CORE</h1>
+        <div class="subtitle">
+          <i data-lucide="sparkles" class="icon-indigo"></i>
+          理論的インクリメンタルゲーム
+        </div>
+      </div>
+
+      <div class="stats-container">
+        <div class="stat-glass">
+          <span class="stat-label">保有エネルギー</span>
+          <div class="stat-value text-indigo">
+            <i data-lucide="coins"></i>
+            <span id="points-display">0</span>
+          </div>
+        </div>
+        <div class="stat-glass">
+          <span class="stat-label">エネルギー出力</span>
+          <div class="stat-value text-purple">
+            <i data-lucide="trending-up"></i>
+            <span id="rate-display">0</span><span class="unit">/s</span>
+          </div>
+        </div>
+        <!-- 上位通貨カウンター -->
+        <div id="essence-counter" class="stat-glass mini hidden">
+          <span class="stat-label">昇華エッセンス</span>
+          <div class="stat-value text-gold">
+            <i data-lucide="flame"></i>
+            <span id="essence-display">0</span>
+          </div>
+        </div>
+        <div id="void-counter" class="stat-glass mini hidden">
+          <span class="stat-label">超越の欠片</span>
+          <div class="stat-value text-rainbow">
+            <i data-lucide="ghost"></i>
+            <span id="void-display">0</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="game-layout">
+      <!-- 左パネル: コアハブ & 転生 -->
+      <div class="left-panel">
+        <section class="core-hub-section">
+          <div id="core-hub" class="core-hub">
+            <div class="core-inner">
+              <div class="core-pulse"></div>
+              <div class="core-icon"><i data-lucide="zap"></i></div>
+            </div>
+            <span class="core-label">コアを叩いて励起させる</span>
+          </div>
+        </section>
+
+        <section id="altar-section" class="altar-section locked">
+          <div class="section-header">
+            <h2><i data-lucide="flame" class="icon-gold"></i> 世界再構築の祭壇（昇華）</h2>
+          </div>
+          <div class="altar-glass">
+            <div class="prestige-info">
+              <p>現在の進行を捧げ、恒久的な概念強度を得る。</p>
+              <div class="prestige-reward">
+                <span>獲得可能な昇華エッセンス:</span>
+                <span id="prestige-reward-val" class="text-gold">0</span>
+              </div>
+            </div>
+            <button id="prestige-btn" class="btn-prestige" disabled>世界再構築を執行する</button>
+          </div>
+        </section>
+
+        <section id="void-section" class="void-section locked">
+          <div class="section-header">
+            <h2><i data-lucide="ghost" class="icon-rainbow"></i> 法則改変の門（超越）</h2>
+          </div>
+          <div class="void-glass">
+            <p>全てを虚無に返し、宇宙の法則そのものを書き換える。</p>
+            <button id="transcendence-btn" class="btn-transcend" disabled>法則改変を実行</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右パネル: カード目録 & 合成 -->
+      <div class="right-panel">
+        <section class="inventory-section">
+          <div class="section-header">
+            <h2>
+              <i data-lucide="layers" class="icon-indigo"></i>
+              アクティブ魔導コア目録
+            </h2>
+            <div class="shop-buttons">
+              <div id="auto-fusion-container" class="auto-fusion-toggle hidden">
+                <span class="toggle-label">自動合成</span>
+                <label class="switch">
+                  <input type="checkbox" id="auto-fusion-checkbox">
+                  <span class="slider round"></span>
+                </label>
+              </div>
+              <button id="buy-card-btn" class="btn-primary">
+                <i data-lucide="plus-circle"></i>
+                魔導コア製造 (<span id="buy-cost-display">100</span>)
+              </button>
+              <button id="buy-special-btn" class="btn-special">
+                <i data-lucide="sparkles"></i>
+                特級製造 (<span id="special-buy-cost-display">1e4</span>)
+              </button>
+            </div>
+          </div>
+
+          <div id="card-inventory" class="card-grid">
+            <div class="empty-state">
+              <i data-lucide="info"></i>
+              <p class="empty-title">魔導コア未検出</p>
+              <p>エネルギーを消費して最初の核を製造してください</p>
+            </div>
+          </div>
+        </section>
+
+        <aside class="fusion-section">
+          <div class="section-header">
+            <h2>
+              <i data-lucide="zap" class="icon-purple"></i>
+              高次合成チャンバー
+            </h2>
+          </div>
+
+          <div class="fusion-chamber-glass">
+            <div id="trait-details" class="trait-description-area">
+              <p class="description-placeholder">コアに触れて解析を開始してください</p>
+            </div>
+
+            <div class="fusion-slots">
+              <div id="slot-a" class="fusion-slot" data-slot="α"></div>
+              <div class="fusion-arrow"><i data-lucide="arrow-right-left"></i></div>
+              <div id="slot-b" class="fusion-slot" data-slot="β"></div>
+            </div>
+
+            <button id="fuse-btn" class="btn-fuse" disabled>高次合成を執行</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="main-footer">
+      <div id="game-status">量子状態: 安定</div>
+      <div class="footer-links">
+        <a href="#">システム文書</a>
+        <a href="#">ログ解析</a>
+        <span>Ver 4.0.0-Elemental-JP</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    lucide.createIcons();
+  </script>
+</body>
+
+</html>
