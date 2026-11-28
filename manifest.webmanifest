@@ -1,0 +1,15 @@
+{
+  "name": "FUSION CORE",
+  "short_name": "FUSION CORE",
+  "description": "魔導コアを製造して合成を繰り返し、エネルギーを極限まで高めていくインクリメンタルゲーム。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07070f",
+  "theme_color": "#07070f",
+  "lang": "ja",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
