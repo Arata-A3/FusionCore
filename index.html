@@ -177,14 +177,16 @@
       <div class="footer-links">
         <a href="#">システム文書</a>
         <a href="#">ログ解析</a>
-        <span>Ver 4.0.0-Elemental-JP</span>
+        <span id="app-version">v4.2</span>
       </div>
     </footer>
   </div>
 
-  <script src="script.js"></script>
+  <script src="version-history.js?v=4.2"></script>
+  <script src="script.js?v=4.2"></script>
   <script>
     lucide.createIcons();
+    VersionHistory.attach(document.getElementById('app-version'), 'version.json');
   </script>
 </body>
 

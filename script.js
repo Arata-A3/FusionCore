@@ -409,7 +409,8 @@ function gameLoop() {
     const now = Date.now();
     const dt = (now - state.lastUpdate) / 1000;
     state.lastUpdate = now;
-    if (dt > 0 && dt < 1) {
+    // 別のタブや最小化で止まっていた間の分も、戻ったときにまとめて進める（このページを開いている間だけ）
+    if (dt > 0) {
         const rate = calculateProduction();
         state.points += rate * dt;
         state.stats.totalPointsEarned += rate * dt;
