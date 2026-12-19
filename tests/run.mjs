@@ -87,6 +87,8 @@ async function run(body) {
 }
 async function open({ width = 390, height = 844, hash = '', fresh = true, before = '' } = {}) {
     await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 769 });
+    // 消すときは、前のページの自動保存を止めてから移る（副への書き込みが消したあとに届かないように）
+    if (fresh) await send('Runtime.evaluate', { expression: 'try { resetting = true; } catch (e) {}' });
     // 先に空のページへ移る（閉じる直前の自動保存が済んでから消すため）
     const blank = waitEvent('Page.loadEventFired');
     await send('Page.navigate', { url: 'about:blank' });
@@ -286,6 +288,24 @@ for (const [w, h] of [[360, 740], [390, 844], [1366, 768]]) {
                 eq(small(), [], id + ' の小さすぎる文字');
                 closeDialogs();
             }
+        `);
+    });
+}
+
+for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 768], [390, 844], [360, 740]]) {
+    test(`最初の画面がスクロールしない: ${w}x${h}`, async () => {
+        await open({ width: w, height: h });
+        const H = `document.documentElement.scrollHeight`;
+        await run(`ok(${H} <= innerHeight, '最初の画面の高さ ' + ${H} + ' > ' + innerHeight);`);
+        if (w > 900) await run(`
+            // PC はコアや祭壇・門が出ても、ページはスクロールせず中だけスクロールする
+            state.points = D(1e9); state.runEarned = D(1e9); state.essenceEarned = D(2000); state.prestigePoints = D(2000);
+            for (let i = 0; i < 40; i++) state.cards.push(makeNormalCard());
+            invalidateProduction(); render(); await sleep(100);
+            ok(${H} <= innerHeight, 'コアが増えたときの高さ ' + ${H} + ' > ' + innerHeight);
+            const g = $('card-inventory'); ok(g.scrollHeight > g.clientHeight, '目録の中がスクロールする');
+            const f = rect($('fuse-btn')); ok(f.bottom <= innerHeight && f.height > 20, '合成のボタンが見えている');
+            const c = rect($('core-hub')); ok(c.bottom <= innerHeight, 'コアが見えている');
         `);
     });
 }
