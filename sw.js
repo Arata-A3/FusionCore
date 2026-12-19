@@ -1,8 +1,8 @@
 // オフラインでも開けるように保存する。ページ類はネットワーク優先で、ブラウザの保存分を使わずに取る。
 const CACHE_PREFIX = 'fusioncore-';
-const CACHE = CACHE_PREFIX + 'v1';
+const CACHE = CACHE_PREFIX + 'v2';
 const FILES = [
-    './', 'index.html', 'style.css', 'script.js', 'icons.js', 'version-history.js', 'version.json',
+    './', 'index.html', 'style.css', 'script.js', 'save-store.js', 'icons.js', 'version-history.js', 'version.json',
     'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png',
     'lib/break_infinity.min.js', 'lib/inter-latin-400-normal.woff2', 'lib/inter-latin-700-normal.woff2', 'lib/inter-latin-900-normal.woff2'
 ];

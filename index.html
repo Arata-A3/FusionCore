@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>FUSION CORE</title>
-  <link rel="stylesheet" href="style.css?v=4.5">
+  <link rel="stylesheet" href="style.css?v=4.6">
 </head>
 
 <body>
@@ -20,8 +20,10 @@
     <div id="save-indicator" class="save-status" role="status" aria-live="polite"></div>
     <div class="nav-controls">
       <button id="notation-btn" type="button" class="btn-notation" title="数の表記を切り替える" aria-label="数の表記を切り替える">1.2e3</button>
-      <button id="save-btn" type="button" title="セーブ" aria-label="セーブ"><i data-icon="save"></i></button>
-      <button id="reset-btn" type="button" title="全データ初期化" aria-label="全データ初期化" class="btn-danger-ui"><i data-icon="trash"></i></button>
+      <button id="shop-btn" type="button" title="永久強化" aria-label="永久強化" class="hidden"><i data-icon="store"></i></button>
+      <button id="achievements-btn" type="button" title="実績" aria-label="実績"><i data-icon="trophy"></i></button>
+      <button id="stats-btn" type="button" title="統計" aria-label="統計"><i data-icon="chart-column"></i></button>
+      <button id="data-btn" type="button" title="データ" aria-label="データ"><i data-icon="database"></i></button>
     </div>
   </nav>
 
@@ -182,14 +184,75 @@
 
     <footer class="main-footer">
       <div id="game-status">量子状態: 安定</div>
-      <span id="app-version">v4.5</span>
+      <span id="app-version">v4.6</span>
     </footer>
   </div>
 
+  <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+
+  <dialog id="shop-dialog" class="panel-dialog" aria-labelledby="shop-title">
+    <div class="dialog-head">
+      <h2 id="shop-title"><i data-icon="store" class="icon-gold"></i> 永久強化</h2>
+      <div class="save-status dialog-status" aria-hidden="true"></div>
+      <button type="button" class="dialog-close" data-close aria-label="閉じる"><i data-icon="x"></i></button>
+    </div>
+    <div class="dialog-note">
+      <div>所持エッセンス <b class="text-gold num" id="shop-essence">0</b></div>
+      <div class="sub">エッセンスを使っても、獲得した分の効果は減りません: <span id="shop-passive"></span></div>
+      <div class="sub">永久強化は昇華や超越をしても残ります。</div>
+    </div>
+    <div id="shop-list" class="shop-list"></div>
+  </dialog>
+
+  <dialog id="achievements-dialog" class="panel-dialog" aria-labelledby="ach-title">
+    <div class="dialog-head">
+      <h2 id="ach-title"><i data-icon="trophy" class="icon-gold"></i> 実績</h2>
+      <div class="save-status dialog-status" aria-hidden="true"></div>
+      <button type="button" class="dialog-close" data-close aria-label="閉じる"><i data-icon="x"></i></button>
+    </div>
+    <div class="dialog-note"><div id="ach-summary"></div><div class="sub">実績を 1 つ達成するごとに出力 +5%</div></div>
+    <div id="ach-list" class="ach-list"></div>
+  </dialog>
+
+  <dialog id="stats-dialog" class="panel-dialog" aria-labelledby="stats-title">
+    <div class="dialog-head">
+      <h2 id="stats-title"><i data-icon="chart-column" class="icon-indigo"></i> 統計</h2>
+      <div class="save-status dialog-status" aria-hidden="true"></div>
+      <button type="button" class="dialog-close" data-close aria-label="閉じる"><i data-icon="x"></i></button>
+    </div>
+    <div id="stats-list" class="stats-list"></div>
+  </dialog>
+
+  <dialog id="data-dialog" class="panel-dialog" aria-labelledby="data-title">
+    <div class="dialog-head">
+      <h2 id="data-title"><i data-icon="database" class="icon-indigo"></i> データ</h2>
+      <div class="save-status dialog-status" aria-hidden="true"></div>
+      <button type="button" class="dialog-close" data-close aria-label="閉じる"><i data-icon="x"></i></button>
+    </div>
+    <div class="dialog-note">
+      <div class="sub">自動で保存し、予備も残しています。ブラウザのデータを消すときや、別の端末で続けるときは、書き出しておいてください。</div>
+    </div>
+    <div class="data-buttons">
+      <button id="save-btn" type="button" class="btn-data"><i data-icon="save"></i>今すぐ保存</button>
+      <button id="export-file-btn" type="button" class="btn-data"><i data-icon="download"></i>ファイルに書き出す</button>
+      <button id="copy-code-btn" type="button" class="btn-data"><i data-icon="clipboard-copy"></i>セーブコードをコピー</button>
+    </div>
+    <h3 class="data-sub">書き出した記録を読み込む</h3>
+    <textarea id="import-text" class="import-text" rows="3" placeholder="セーブコードを貼り付け" spellcheck="false"></textarea>
+    <div class="data-buttons">
+      <button id="import-code-btn" type="button" class="btn-data"><i data-icon="check"></i>コードを読み込む</button>
+      <button id="import-file-btn" type="button" class="btn-data"><i data-icon="upload"></i>ファイルから読み込む</button>
+      <input id="import-file" type="file" accept=".txt,text/plain" hidden>
+    </div>
+    <h3 class="data-sub">初期化</h3>
+    <button id="reset-btn" type="button" class="btn-data btn-danger-ui"><i data-icon="trash"></i>全データを消して最初から</button>
+  </dialog>
+
   <script src="lib/break_infinity.min.js"></script>
-  <script src="icons.js?v=4.5"></script>
-  <script src="version-history.js?v=4.5"></script>
-  <script src="script.js?v=4.5"></script>
+  <script src="save-store.js?v=4.6"></script>
+  <script src="icons.js?v=4.6"></script>
+  <script src="version-history.js?v=4.6"></script>
+  <script src="script.js?v=4.6"></script>
   <script>
     VersionHistory.attach(document.getElementById('app-version'), 'version.json');
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
