@@ -20,7 +20,25 @@
   <meta property="og:image:height" content="512">
   <meta property="og:locale" content="ja_JP">
   <meta name="twitter:card" content="summary">
-  <link rel="stylesheet" href="style.css?v=4.9">
+  <link rel="stylesheet" href="style.css?v=5.0">
+  <script>
+    // 明るさを描く前に決める。選んでいなければ、前から遊んでいる人はダーク、初めての人は端末に合わせる
+    (function () {
+      var c = null, light = false;
+      try {
+        c = localStorage.getItem('FUSION_CORE_THEME');
+        if (!c) {
+          for (var i = 0; i < localStorage.length; i++) {
+            if (localStorage.key(i).indexOf('FUSION_CORE_SAVE_DATA') === 0) { c = 'dark'; localStorage.setItem('FUSION_CORE_THEME', c); break; }
+          }
+        }
+      } catch (e) { }
+      if (c === 'light') light = true;
+      else if (c !== 'dark') light = !!(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+      document.documentElement.dataset.theme = light ? 'light' : 'dark';
+      if (light) document.querySelector('meta[name="theme-color"]').content = '#e9ebf5';
+    })();
+  </script>
 </head>
 
 <body>
@@ -29,11 +47,11 @@
   <nav class="top-nav">
     <div id="save-indicator" class="save-status" role="status" aria-live="polite"></div>
     <div class="nav-controls">
-      <button id="notation-btn" type="button" class="btn-notation" title="数の表記を切り替える" aria-label="数の表記を切り替える">1.2e3</button>
       <button id="shop-btn" type="button" title="永久強化" aria-label="永久強化" class="hidden"><i data-icon="store"></i></button>
       <button id="achievements-btn" type="button" title="実績" aria-label="実績"><i data-icon="trophy"></i></button>
       <button id="stats-btn" type="button" title="統計" aria-label="統計"><i data-icon="chart-column"></i></button>
       <button id="data-btn" type="button" title="データ" aria-label="データ"><i data-icon="database"></i></button>
+      <button id="settings-btn" type="button" title="設定" aria-label="設定"><i data-icon="settings"></i></button>
     </div>
   </nav>
 
@@ -66,14 +84,14 @@
           <span class="stat-label">昇華エッセンス</span>
           <div class="stat-value text-gold">
             <i data-icon="flame"></i>
-            <span id="essence-display" class="num">0</span>
+            <span id="essence-display" class="num num-wide">0</span>
           </div>
         </div>
         <div id="void-counter" class="stat-glass mini hidden">
           <span class="stat-label">超越の欠片</span>
           <div class="stat-value text-void">
             <i data-icon="ghost"></i>
-            <span id="void-display" class="num">0</span>
+            <span id="void-display" class="num num-wide">0</span>
           </div>
         </div>
       </div>
@@ -197,7 +215,7 @@
 
     <footer class="main-footer">
       <div id="game-status">量子状態: 安定</div>
-      <span id="app-version">v4.9</span>
+      <span id="app-version">v5.0</span>
     </footer>
   </div>
 
@@ -225,6 +243,25 @@
     </div>
     <div class="dialog-note"><div id="ach-summary"></div><div class="sub">実績を 1 つ達成するごとに出力 +5%</div></div>
     <div id="ach-list" class="ach-list"></div>
+  </dialog>
+
+  <dialog id="settings-dialog" class="panel-dialog" aria-labelledby="settings-title">
+    <div class="dialog-head">
+      <h2 id="settings-title"><i data-icon="settings" class="icon-indigo"></i> 設定</h2>
+      <div class="save-status dialog-status" aria-hidden="true"></div>
+      <button type="button" class="dialog-close" data-close aria-label="閉じる"><i data-icon="x"></i></button>
+    </div>
+    <h3 class="data-sub">明るさ</h3>
+    <div id="theme-choices" class="choice-row">
+      <button type="button" class="choice" data-theme-choice="system" aria-pressed="false"><i data-icon="monitor"></i>端末に合わせる</button>
+      <button type="button" class="choice" data-theme-choice="light" aria-pressed="false"><i data-icon="sun"></i>ライト</button>
+      <button type="button" class="choice" data-theme-choice="dark" aria-pressed="false"><i data-icon="moon"></i>ダーク</button>
+    </div>
+    <h3 class="data-sub">数の表記</h3>
+    <div id="notation-choices" class="choice-row">
+      <button type="button" class="choice" data-notation="sci" aria-pressed="false">指数<small class="num">1.23e15</small></button>
+      <button type="button" class="choice" data-notation="suffix" aria-pressed="false">単位<small class="num">1.23Qa</small></button>
+    </div>
   </dialog>
 
   <dialog id="stats-dialog" class="panel-dialog" aria-labelledby="stats-title">
@@ -262,10 +299,10 @@
   </dialog>
 
   <script src="lib/break_infinity.min.js"></script>
-  <script src="save-store.js?v=4.9"></script>
-  <script src="icons.js?v=4.9"></script>
-  <script src="version-history.js?v=4.9"></script>
-  <script src="script.js?v=4.9"></script>
+  <script src="save-store.js?v=5.0"></script>
+  <script src="icons.js?v=5.0"></script>
+  <script src="version-history.js?v=5.0"></script>
+  <script src="script.js?v=5.0"></script>
   <script>
     VersionHistory.attach(document.getElementById('app-version'), 'version.json');
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

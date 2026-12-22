@@ -131,7 +131,7 @@ test('起動: エラーなく開き、版がそろっている', async () => {
 test('絵文字: 画面とコードに絵文字がない', async () => {
     await open();
     await run(`
-        for (const id of ['shop-dialog', 'achievements-dialog', 'stats-dialog', 'data-dialog']) { openDialog(id); closeDialogs(); }
+        for (const id of ['shop-dialog', 'achievements-dialog', 'stats-dialog', 'data-dialog', 'settings-dialog']) { openDialog(id); closeDialogs(); }
         const texts = [document.body.innerText, ...await Promise.all(['index.html', 'script.js', 'icons.js', 'version.json'].map(async f => (await fetch(f)).text()))];
         const found = [...new Set(texts.join('').match(/\\p{Extended_Pictographic}/gu) || [])];
         eq(found.join(''), '', '絵文字');
@@ -326,6 +326,66 @@ test('初期化: 主・副・予備をすべて消す', async () => {
     `);
 });
 
+test('設定: 本物のマウスで明るさと数の表記を選べ、開き直しても残る', async () => {
+    await open();
+    await clickEl('#settings-btn');
+    await run(`ok($('settings-dialog').open, '設定が開く'); eq(document.querySelector('[data-notation="sci"]').getAttribute('aria-pressed'), 'true', '最初は指数');`);
+    await clickEl('[data-notation="suffix"]');
+    await clickEl('[data-theme-choice="light"]');
+    await run(`
+        eq(state.notation, 'suffix', '単位の表記になる');
+        eq(document.querySelector('[data-notation="suffix"]').getAttribute('aria-pressed'), 'true', '単位が選ばれた形');
+        eq(document.documentElement.dataset.theme, 'light', 'ライトになる');
+        eq(document.querySelector('meta[name="theme-color"]').content, '#e9ebf5', 'theme-color');
+        eq(getComputedStyle(document.body).backgroundColor, 'rgb(233, 235, 245)', '背景が明るい');
+        state.points = D(1.5e15); render(); eq($('points-display').textContent, '1.50Qa', '単位で出る');
+        saveGame();
+    `);
+    await open({ fresh: false });
+    await run(`eq(document.documentElement.dataset.theme, 'light', '開き直してもライト'); eq(state.notation, 'suffix', '開き直しても単位');`);
+    await clickEl('#settings-btn');
+    await clickEl('[data-theme-choice="dark"]');
+    await run(`eq(document.documentElement.dataset.theme, 'dark', 'ダークに戻る'); eq(getComputedStyle(document.body).backgroundColor, 'rgb(5, 5, 8)', '背景が暗い');`);
+});
+
+test('明るさの初め: 初めての人は端末に合わせ、前から遊んでいる人はダーク', async () => {
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
+    try {
+        await open();
+        await run(`eq(document.documentElement.dataset.theme, 'light', '端末がライトならライト'); eq(themeChoice(), 'system', '端末に合わせる'); saveGame(); localStorage.removeItem('FUSION_CORE_THEME');`);
+        // 明るさを選ぶ前の版から遊んでいる人
+        await open({ fresh: false });
+        await run(`eq(document.documentElement.dataset.theme, 'dark', '前からの人はダーク'); eq(localStorage.getItem('FUSION_CORE_THEME'), 'dark', 'ダークを覚える');`);
+        await run(`setTheme('system');`);
+        await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] });
+        await sleep(100);
+        await run(`eq(document.documentElement.dataset.theme, 'dark', '端末の切り替えについていく');`);
+    } finally {
+        await send('Emulation.setEmulatedMedia', { features: [] });
+    }
+});
+
+for (const [w, h] of [[1366, 768], [390, 844], [360, 740], [667, 375]]) {
+    test(`数字の枠が動かない: ${w}x${h}`, async () => {
+        await open({ width: w, height: h });
+        await run(`
+            state.prestigePoints = D(1); state.essenceEarned = D(1); state.stats.prestigeCount = 1; state.stats.transcendCount = 1;
+            for (let i = 0; i < 6; i++) state.cards.push(makeNormalCard());
+            const sel = ['.stats-container', '#points-display', '#rate-display', '#buy-card-btn', '#buy-special-btn', '#card-inventory', '#fuse-btn'];
+            const snap = () => sel.map(q => { const e = document.querySelector(q); if (!e) return q + ':none'; const r = rect(e.closest('.stat-glass') || e); return q + ':' + [r.left, r.top, r.width, r.height].map(Math.round).join(','); });
+            let base = null;
+            for (const n of ['sci', 'suffix']) {
+                state.notation = n;
+                for (const v of ['0', '7', '999', '1234', '123456', '9.99e14', '1.23e15', '4.56e45', '9.99e99', '1.23e308', '5e1234']) {
+                    state.points = D(v); state.prestigePoints = D(v); state.transcendencePoints = D(v).add(1); invalidateProduction(); render();
+                    const s = snap(); if (!base) base = s;
+                    eq(s, base, n + ' ' + v + ' で枠が動く ' + $('rate-display').textContent + ' ' + $('essence-display').textContent + ' ' + $('void-display').textContent);
+                }
+            }
+        `);
+    });
+}
+
 for (const [w, h] of [[360, 740], [390, 844], [1366, 768]]) {
     test(`横はみ出しと文字の大きさ: 幅 ${w}px（本体と各画面）`, async () => {
         await open({ width: w, height: h });
@@ -340,7 +400,7 @@ for (const [w, h] of [[360, 740], [390, 844], [1366, 768]]) {
                 return parseFloat(getComputedStyle(e).fontSize) < (window.MIN_FONT || 11.9);
             }).map(e => (e.id || e.className || e.tagName) + ':' + getComputedStyle(e).fontSize + ':' + e.textContent.trim().slice(0, 10));
             noOverflow('本体'); eq(small(), [], '小さすぎる文字');
-            for (const id of ['shop-dialog', 'achievements-dialog', 'stats-dialog', 'data-dialog']) {
+            for (const id of ['shop-dialog', 'achievements-dialog', 'stats-dialog', 'data-dialog', 'settings-dialog']) {
                 openDialog(id); noOverflow(id);
                 const d = rect($(id)); ok(d.right <= innerWidth && d.left >= 0, id + ' が画面に収まる');
                 eq(small(), [], id + ' の小さすぎる文字');

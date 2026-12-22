@@ -1,5 +1,5 @@
 // --- 版 ---
-const APP_VERSION = '4.9';
+const APP_VERSION = '5.0';
 
 // --- 定数・設定 ---
 
@@ -14,12 +14,12 @@ const ELEMENTS = {
 const ELEMENT_POOL = [ELEMENTS.FIRE, ELEMENTS.WATER, ELEMENTS.EARTH, ELEMENTS.WIND];
 
 const ELEMENT_INFO = {
-    [ELEMENTS.NORMAL]: { name: '無', color: '#ffffff', icon: 'zap' },
-    [ELEMENTS.FIRE]: { name: '火', color: '#ff4d4d', icon: 'flame', desc: '基礎生産量 +5' },
-    [ELEMENTS.WATER]: { name: '水', color: '#4d94ff', icon: 'droplet', desc: '全体の出力 x1.2' },
-    [ELEMENTS.EARTH]: { name: '地', color: '#bf9b30', icon: 'mountain', desc: '等級ボーナス 1 等級あたり 20%→30%' },
-    [ELEMENTS.WIND]: { name: '風', color: '#4dff94', icon: 'wind', desc: '潜在能力「加速」の倍率 x1.3' },
-    [ELEMENTS.ALL]: { name: '極', color: '#f472b6', icon: 'crown', desc: '火+50・水x2.0・地50%・風x2.0 の全属性上位' }
+    [ELEMENTS.NORMAL]: { name: '無', color: 'var(--el-normal)', icon: 'zap' },
+    [ELEMENTS.FIRE]: { name: '火', color: 'var(--el-fire)', icon: 'flame', desc: '基礎生産量 +5' },
+    [ELEMENTS.WATER]: { name: '水', color: 'var(--el-water)', icon: 'droplet', desc: '全体の出力 x1.2' },
+    [ELEMENTS.EARTH]: { name: '地', color: 'var(--el-earth)', icon: 'mountain', desc: '等級ボーナス 1 等級あたり 20%→30%' },
+    [ELEMENTS.WIND]: { name: '風', color: 'var(--el-wind)', icon: 'wind', desc: '潜在能力「加速」の倍率 x1.3' },
+    [ELEMENTS.ALL]: { name: '極', color: 'var(--el-all)', icon: 'crown', desc: '火+50・水x2.0・地50%・風x2.0 の全属性上位' }
 };
 
 const POTENTIALS = {
@@ -697,8 +697,7 @@ function render() {
     if (sortSel) sortSel.value = state.sortMode;
     updateSlot($('slot-a'), state.selectedCardIds[0]);
     updateSlot($('slot-b'), state.selectedCardIds[1]);
-    const notationBtn = $('notation-btn');
-    if (notationBtn) notationBtn.textContent = state.notation === 'suffix' ? '1.2K' : '1.2e3';
+    if (dialogOpen('settings-dialog')) renderSettings();
     const bulk = $('bulk-fuse-btn');
     if (bulk) bulk.disabled = sameLevelPairs().length === 0;
     if (dialogOpen('shop-dialog')) renderShop();
@@ -738,6 +737,35 @@ function renderStats() {
     $('void-section').classList.toggle('locked', !(state.essenceEarned.gte(VOID_UNLOCK) || tp.gt(0)));
 }
 
+// --- 明るさ ---
+
+// 明るさの選択はセーブとは別に残す。初めの値は index.html の先頭で決める
+const THEME_KEY = 'FUSION_CORE_THEME';
+const THEMES = ['system', 'light', 'dark'];
+function themeChoice() {
+    let v = null;
+    try { v = localStorage.getItem(THEME_KEY); } catch (e) { }
+    return THEMES.includes(v) ? v : 'system';
+}
+function applyTheme() {
+    const c = themeChoice();
+    const light = c === 'light' || (c === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+    document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = light ? '#e9ebf5' : '#07070f';
+}
+function setTheme(c) {
+    if (!THEMES.includes(c)) return;
+    try { localStorage.setItem(THEME_KEY, c); } catch (e) { }
+    applyTheme();
+    renderSettings();
+}
+function renderSettings() {
+    const c = themeChoice();
+    document.querySelectorAll('[data-theme-choice]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeChoice === c)));
+    document.querySelectorAll('[data-notation]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.notation === state.notation)));
+}
+
 // --- お店・実績・統計・データの画面 ---
 
 const dialogOpen = id => { const d = $(id); return !!(d && d.open); };
@@ -747,6 +775,7 @@ function openDialog(id) {
     if (id === 'shop-dialog') renderShop();
     if (id === 'achievements-dialog') renderAchievements();
     if (id === 'stats-dialog') renderStatsPanel();
+    if (id === 'settings-dialog') renderSettings();
     if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
 }
 function closeDialogs() {
@@ -870,7 +899,7 @@ function updateSlot(el, id) {
     const theme = themeOf(c);
     el.innerHTML = `<span class="slot-icon" style="color: ${theme.color}">${icon(theme.icon)}</span><span class="slot-level">L${c.level}</span>`;
     el.style.borderColor = theme.color;
-    el.style.backgroundColor = `${theme.color}22`;
+    el.style.backgroundColor = `color-mix(in srgb, ${theme.color} 13%, transparent)`;
     el.classList.add('filled');
 }
 
@@ -1018,10 +1047,7 @@ async function init() {
         'copy-code-btn': copyCode,
         'import-code-btn': () => importSave($('import-text').value),
         'import-file-btn': () => $('import-file').click(),
-        'notation-btn': () => {
-            state.notation = state.notation === 'suffix' ? 'sci' : 'suffix';
-            saveGame(); render();
-        }
+        'settings-btn': () => openDialog('settings-dialog')
     };
     Object.entries(handlers).forEach(([id, handler]) => {
         const el = $(id);
@@ -1033,6 +1059,20 @@ async function init() {
         e.target.value = '';
         if (f) importSave(await f.text());
     });
+    $('notation-choices').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-notation]');
+        if (!b) return;
+        state.notation = b.dataset.notation === 'suffix' ? 'suffix' : 'sci';
+        saveGame(); render();
+    });
+    $('theme-choices').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-theme-choice]');
+        if (b) setTheme(b.dataset.themeChoice);
+    });
+    if (window.matchMedia) {
+        const mq = matchMedia('(prefers-color-scheme: light)');
+        if (mq.addEventListener) mq.addEventListener('change', applyTheme);
+    }
     $('shop-list').addEventListener('click', (e) => {
         const b = e.target.closest('[data-up]');
         if (b) buyUpgrade(b.dataset.up);
