@@ -152,6 +152,43 @@ test('製造と合成: 合成で光り、実績が付く', async () => {
     `);
 });
 
+test('合成の予測と大成功: 予測どおりにでき、大成功は等級と基礎生産が上がる', async () => {
+    await open();
+    await run(`
+        state.cards = [makeNormalCard(), makeNormalCard(), makeNormalCard(), makeNormalCard()]; render();
+        const [a, b] = state.cards;
+        handleSelectCard(a.id); handleSelectCard(b.id);
+        ok($('trait-details').textContent.includes('合成の予測'), '予測が出る');
+        const normal = fusionResult(a, b), crit = fusionResult(a, b, true);
+        eq(crit.level, normal.level + CRIT_LEVEL_BONUS, '大成功の等級');
+        ok(crit.baseProduction.eq(normal.baseProduction.mul(CRIT_BASE_MULT)), '大成功の基礎生産');
+        const f = fuseTwoCards(a, b, true);
+        eq(f.level, crit.level, 'できたコアの等級'); eq(state.stats.critFusions, 1, '大成功の回数');
+        fuseTwoCards(state.cards[0], state.cards[1], false);
+        eq(state.stats.critFusions, 1, '普通の合成では増えない');
+        state.stats.critFusions = 10; checkAchievements(); ok(state.achievements.crit10, '大成功の実績');
+        playFusionEffect(f.id, true); ok(document.querySelector('.crit-text'), '大成功の文字');
+    `);
+});
+
+test('まとめて合成: 同じ等級どうしだけを合成し、選択中のコアは使わない', async () => {
+    await open();
+    await run(`
+        const mk = (lv) => ({ ...makeNormalCard(), level: lv });
+        state.cards = [mk(1), mk(1), mk(1), mk(2), mk(2), mk(3)];
+        const keep = state.cards[0]; state.selectedCardIds = [keep.id]; render();
+        ok(!$('bulk-fuse-btn').disabled, 'ボタンが押せる');
+        const before = state.stats.fusionsPerformed;
+        $('bulk-fuse-btn').click();
+        eq(state.stats.fusionsPerformed - before, 2, '2 回合成');
+        eq(state.cards.length, 4, '残りの数');
+        ok(state.cards.some(c => c.id === keep.id), '選択中のコアは残る');
+        ok($('trait-details').textContent.includes('まとめて合成'), '結果が出る');
+        state.cards = [mk(1), mk(2)]; state.selectedCardIds = []; render();
+        ok($('bulk-fuse-btn').disabled, '組がなければ押せない');
+    `);
+});
+
 test('永久強化: エッセンスを使っても出力の強化は減らない', async () => {
     await open();
     await run(`
@@ -306,6 +343,12 @@ for (const [w, h] of [[1920, 1080], [1366, 768], [1280, 720], [1024, 768], [390,
             const g = $('card-inventory'); ok(g.scrollHeight > g.clientHeight, '目録の中がスクロールする');
             const f = rect($('fuse-btn')); ok(f.bottom <= innerHeight && f.height > 20, '合成のボタンが見えている');
             const c = rect($('core-hub')); ok(c.bottom <= innerHeight, 'コアが見えている');
+            // 合成の予測を出しても、合成のボタンが隠れない
+            handleSelectCard(state.cards[0].id); handleSelectCard(state.cards[1].id); await sleep(50);
+            for (const id of ['fuse-btn', 'bulk-fuse-btn']) {
+                const b = rect($(id)); const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+                ok(hit && hit.closest('#' + id), id + ' が予測を出しても見えている');
+            }
         `);
     });
 }

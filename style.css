@@ -9,6 +9,7 @@
     --indigo-400: #818cf8;
     --indigo-500: #6366f1;
     --purple-400: #c084fc;
+    --crit: #fbbf24;
     --pink-400: #f472b6;
     --gold-400: #fbbf24;
     --text-muted: rgba(255, 255, 255, 0.5);
@@ -780,6 +781,45 @@ input:checked+.slider:before {
     cursor: not-allowed;
 }
 
+.fusion-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.btn-bulk-fuse {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid rgba(192, 132, 252, 0.5);
+    border-radius: 0.75rem;
+    background: rgba(192, 132, 252, 0.1);
+    color: var(--purple-400);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-bulk-fuse svg {
+    width: 1em;
+    height: 1em;
+    flex: none;
+}
+
+.btn-bulk-fuse:hover:not(:disabled) {
+    background: rgba(192, 132, 252, 0.22);
+}
+
+.btn-bulk-fuse:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
 .main-footer {
     margin-top: auto;
     padding: 2rem 0;
@@ -1093,8 +1133,18 @@ input:checked+.slider:before {
         height: 72px;
     }
 
-    .btn-fuse {
+    .fusion-actions {
         flex: 1;
+        gap: 0.4rem;
+    }
+
+    .btn-fuse {
+        padding: 0.7rem;
+    }
+
+    .btn-bulk-fuse {
+        padding: 0.4rem 0.5rem;
+        font-size: 0.75rem;
     }
 }
 
@@ -1344,6 +1394,41 @@ input:checked+.slider:before {
     animation: chamber-flash 0.7s ease-out;
 }
 
+.fusion-chamber-glass {
+    position: relative;
+}
+
+.fusion-chamber-glass.crit-flash {
+    animation: crit-flash 1s ease-out;
+}
+
+@keyframes crit-flash {
+    0% { box-shadow: inset 0 0 80px rgba(251, 191, 36, 0.9), 0 0 40px rgba(251, 191, 36, 0.8); }
+    100% { box-shadow: inset 0 0 0 transparent, 0 0 0 transparent; }
+}
+
+.crit-text {
+    position: absolute;
+    left: 50%;
+    top: 40%;
+    transform: translate(-50%, -50%);
+    color: var(--crit);
+    font-size: 2rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+    text-shadow: 0 0 16px rgba(251, 191, 36, 0.8), 0 2px 4px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+    animation: crit-pop 1.2s ease-out forwards;
+}
+
+@keyframes crit-pop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+    20% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+    70% { opacity: 1; transform: translate(-50%, -60%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -80%) scale(1); }
+}
+
 @keyframes chamber-flash {
     0% { box-shadow: inset 0 0 60px rgba(192, 132, 252, 0.8), 0 0 30px rgba(192, 132, 252, 0.6); }
     100% { box-shadow: inset 0 0 0 transparent, 0 0 0 transparent; }
@@ -1546,7 +1631,7 @@ input:checked+.slider:before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .float-num, .game-card.just-fused, .fusion-chamber-glass.fusion-flash {
+    .float-num, .game-card.just-fused, .fusion-chamber-glass.fusion-flash, .fusion-chamber-glass.crit-flash, .crit-text {
         animation: none;
     }
 }
@@ -1639,6 +1724,33 @@ body {
         flex: none;
         padding: 0.5rem 0 0;
         margin-top: 0.75rem;
+    }
+}
+
+/* PC で幅が広いとき: 合成のボタンはいつも見えるようにし、説明の欄だけ中でスクロールする */
+@media (min-width: 1201px) and (min-height: 560px) {
+    .fusion-section {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .fusion-chamber-glass {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .trait-description-area {
+        flex: 0 1 auto;
+        min-height: 0;
+        max-height: none;
+    }
+
+    .fusion-row {
+        flex: none;
+        margin-top: auto;
     }
 }
 

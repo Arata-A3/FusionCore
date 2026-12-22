@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>FUSION CORE</title>
-  <link rel="stylesheet" href="style.css?v=4.7">
+  <link rel="stylesheet" href="style.css?v=4.8">
 </head>
 
 <body>
@@ -175,7 +175,10 @@
                 <div class="fusion-arrow"><i data-icon="arrow-right-left"></i></div>
                 <div id="slot-b" class="fusion-slot" data-slot="β"></div>
               </div>
-              <button id="fuse-btn" type="button" class="btn-fuse" disabled>高次合成を執行</button>
+              <div class="fusion-actions">
+                <button id="fuse-btn" type="button" class="btn-fuse" disabled>高次合成を執行</button>
+                <button id="bulk-fuse-btn" type="button" class="btn-bulk-fuse" disabled><i data-icon="layers"></i>同じ等級をまとめて合成</button>
+              </div>
             </div>
           </div>
         </aside>
@@ -184,7 +187,7 @@
 
     <footer class="main-footer">
       <div id="game-status">量子状態: 安定</div>
-      <span id="app-version">v4.7</span>
+      <span id="app-version">v4.8</span>
     </footer>
   </div>
 
@@ -249,10 +252,10 @@
   </dialog>
 
   <script src="lib/break_infinity.min.js"></script>
-  <script src="save-store.js?v=4.7"></script>
-  <script src="icons.js?v=4.7"></script>
-  <script src="version-history.js?v=4.7"></script>
-  <script src="script.js?v=4.7"></script>
+  <script src="save-store.js?v=4.8"></script>
+  <script src="icons.js?v=4.8"></script>
+  <script src="version-history.js?v=4.8"></script>
+  <script src="script.js?v=4.8"></script>
   <script>
     VersionHistory.attach(document.getElementById('app-version'), 'version.json');
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

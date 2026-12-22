@@ -1,5 +1,5 @@
 // --- 版 ---
-const APP_VERSION = '4.7';
+const APP_VERSION = '4.8';
 
 // --- 定数・設定 ---
 
@@ -47,6 +47,9 @@ const ESSENCE_CLICK_BONUS = 10;    // 獲得したエッセンス 1 あたりの
 const ACHIEVEMENT_BONUS = 0.05;    // 実績 1 つあたりの出力の増え方
 const BASE_ELEMENT_CHANCE = 0.15;  // 通常製造で属性が付く確率
 const BASE_POTENTIAL_CHANCE = 0.05; // 通常製造で潜在能力が付く確率
+const CRIT_CHANCE = 0.1;           // 合成が大成功になる確率
+const CRIT_LEVEL_BONUS = 2;        // 大成功で等級がさらに上がる量
+const CRIT_BASE_MULT = 2;          // 大成功で基礎生産にさらにかける倍率
 
 // 永久強化（昇華エッセンスで買う。昇華・超越でも消えない）
 // 値段 = cost × growth^今の Lv
@@ -69,6 +72,7 @@ const ACHIEVEMENTS = [
     { id: 'fuse1', name: '最初の合成', desc: 'コアを合成する', check: () => state.stats.fusionsPerformed >= 1 },
     { id: 'fuse100', name: '合成の徒弟', desc: '合成 100 回', check: () => state.stats.fusionsPerformed >= 100 },
     { id: 'fuse1000', name: '合成の匠', desc: '合成 1,000 回', check: () => state.stats.fusionsPerformed >= 1000 },
+    { id: 'crit10', name: '会心の合成', desc: '合成の大成功 10 回', check: () => state.stats.critFusions >= 10 },
     { id: 'cards30', name: '大所帯', desc: 'コアを 30 個同時に持つ', check: () => state.cards.length >= 30 },
     { id: 'level10', name: '高位の核', desc: '等級 10 のコアを作る', check: () => state.stats.maxLevel >= 10 },
     { id: 'level50', name: '至高の核', desc: '等級 50 のコアを作る', check: () => state.stats.maxLevel >= 50 },
@@ -151,6 +155,7 @@ function makeDefaultState() {
             totalPointsEarned: D(0),
             essenceLifetime: D(0),
             fusionsPerformed: 0,
+            critFusions: 0,
             cardsBought: 0,
             maxLevel: 0,
             madeAll: false,
@@ -231,6 +236,7 @@ function applySave(p) {
     state.stats.totalPointsEarned = s.totalPointsEarned !== undefined ? toDec(s.totalPointsEarned) : state.points;
     state.stats.essenceLifetime = Decimal.max(toDec(s.essenceLifetime), state.essenceEarned);
     state.stats.fusionsPerformed = safeInt(s.fusionsPerformed, 0);
+    state.stats.critFusions = safeInt(s.critFusions, 0);
     state.stats.cardsBought = safeInt(s.cardsBought, 0);
     state.stats.prestigeCount = safeInt(s.prestigeCount, 0);
     state.stats.transcendCount = safeInt(s.transcendCount, 0);
@@ -455,14 +461,46 @@ function handleFusion() {
     const cardB = state.cards.find(c => c.id === state.selectedCardIds[1]);
     state.selectedCardIds = [];
     if (cardA && cardB) {
-        const fused = fuseTwoCards(cardA, cardB);
+        const crit = rollCrit();
+        const fused = fuseTwoCards(cardA, cardB, crit);
         checkAchievements();
-        showTraitDetails(fused);
+        showTraitDetails(fused, crit);
         render();
-        playFusionEffect(fused.id);
+        playFusionEffect(fused.id, crit);
         return;
     }
     render();
+}
+
+// 同じ等級のコアどうしの組（選択中のコアは使わない）。等級の低いほうから、取得順に 2 つずつ
+function sameLevelPairs() {
+    const byLevel = new Map();
+    state.cards.filter(c => !state.selectedCardIds.includes(c.id))
+        .sort((a, b) => a.level - b.level || a.born - b.born)
+        .forEach(c => {
+            if (!byLevel.has(c.level)) byLevel.set(c.level, []);
+            byLevel.get(c.level).push(c);
+        });
+    const pairs = [];
+    byLevel.forEach(list => { for (let i = 0; i + 1 < list.length; i += 2) pairs.push([list[i], list[i + 1]]); });
+    return pairs;
+}
+
+// 同じ等級のコアをまとめて合成する（できたコアは同じ回ではもう合成しない）
+function handleBulkFusion() {
+    const pairs = sameLevelPairs();
+    if (pairs.length === 0) return;
+    let crits = 0, last = null, lastCrit = false;
+    pairs.forEach(([a, b]) => {
+        const crit = rollCrit();
+        if (crit) crits++;
+        last = fuseTwoCards(a, b, crit);
+        lastCrit = lastCrit || crit;
+    });
+    checkAchievements();
+    showBulkResult(pairs.length, crits);
+    render();
+    playFusionEffect(last.id, lastCrit);
 }
 
 // --- 演出 ---
@@ -483,45 +521,55 @@ function spawnFloatNum(x, y, amount) {
     setTimeout(() => el.remove(), 900);
 }
 
-// 合成でできたコアと合成の部屋を光らせる
-function playFusionEffect(id) {
+// 合成でできたコアと合成の部屋を光らせる。大成功なら色を変えて文字を出す
+function playFusionEffect(id, crit = false) {
     if (reduceMotion()) return;
     const card = cardInventory && cardInventory.querySelector(`[data-id="${id}"]`);
     if (card) card.classList.add('just-fused');
     const chamber = document.querySelector('.fusion-chamber-glass');
-    if (chamber) {
-        chamber.classList.remove('fusion-flash');
-        void chamber.offsetWidth;
-        chamber.classList.add('fusion-flash');
+    if (!chamber) return;
+    chamber.classList.remove('fusion-flash', 'crit-flash');
+    void chamber.offsetWidth;
+    chamber.classList.add(crit ? 'crit-flash' : 'fusion-flash');
+    if (crit) {
+        const el = document.createElement('div');
+        el.className = 'crit-text';
+        el.textContent = '大成功';
+        chamber.appendChild(el);
+        setTimeout(() => el.remove(), 1200);
     }
 }
 
-function fuseTwoCards(cardA, cardB) {
-    const newElements = mixElements(cardA.elements, cardB.elements);
-    let newLevel = Math.max(cardA.level, cardB.level) + 1;
-    const newTraits = {};
+function rollCrit() { return Math.random() < CRIT_CHANCE; }
+
+// 2 つのコアを合成してできるコア（id は付けない。state は変えない）
+function fusionResult(cardA, cardB, crit = false) {
+    const elements = mixElements(cardA.elements, cardB.elements);
+    let level = Math.max(cardA.level, cardB.level) + 1;
+    const traits = {};
     new Set([...Object.keys(cardA.traits), ...Object.keys(cardB.traits)]).forEach(k => {
         const la = cardA.traits[k] || 0;
         const lb = cardB.traits[k] || 0;
-        newTraits[k] = (la > 0 && la === lb) ? la + 1 : Math.max(la, lb);
+        traits[k] = (la > 0 && la === lb) ? la + 1 : Math.max(la, lb);
     });
-    newLevel += newTraits.LUCKY || 0;
+    level += traits.LUCKY || 0;
+    let baseProduction = cardA.baseProduction.add(cardB.baseProduction).mul(2);
+    if (crit) {
+        level += CRIT_LEVEL_BONUS;
+        baseProduction = baseProduction.mul(CRIT_BASE_MULT);
+    }
+    return { elements, level, baseProduction: baseProduction.floor(), traits };
+}
 
-    const fused = {
-        id: newId(),
-        elements: newElements,
-        level: newLevel,
-        baseProduction: cardA.baseProduction.add(cardB.baseProduction).mul(2).floor(),
-        traits: newTraits,
-        born: cardSeq++
-    };
-
+function fuseTwoCards(cardA, cardB, crit = rollCrit()) {
+    const fused = { id: newId(), ...fusionResult(cardA, cardB, crit), born: cardSeq++ };
     state.cards = state.cards.filter(c => c.id !== cardA.id && c.id !== cardB.id);
     state.selectedCardIds = state.selectedCardIds.filter(id => id !== cardA.id && id !== cardB.id);
     state.cards.push(fused);
     state.stats.fusionsPerformed++;
-    state.stats.maxLevel = Math.max(state.stats.maxLevel, newLevel);
-    if (newElements.length >= 4) state.stats.madeAll = true;
+    if (crit) state.stats.critFusions++;
+    state.stats.maxLevel = Math.max(state.stats.maxLevel, fused.level);
+    if (fused.elements.length >= 4) state.stats.madeAll = true;
     invalidateProduction();
     return fused;
 }
@@ -651,6 +699,8 @@ function render() {
     updateSlot($('slot-b'), state.selectedCardIds[1]);
     const notationBtn = $('notation-btn');
     if (notationBtn) notationBtn.textContent = state.notation === 'suffix' ? '1.2K' : '1.2e3';
+    const bulk = $('bulk-fuse-btn');
+    if (bulk) bulk.disabled = sameLevelPairs().length === 0;
     if (dialogOpen('shop-dialog')) renderShop();
 }
 
@@ -752,6 +802,7 @@ function renderStatsPanel() {
         ['コアを叩いた回数', state.totalClicks.toLocaleString()],
         ['製造したコア', st.cardsBought.toLocaleString()],
         ['合成した回数', st.fusionsPerformed.toLocaleString()],
+        ['合成の大成功', st.critFusions.toLocaleString()],
         ['最高の等級', st.maxLevel.toLocaleString()],
         ['昇華した回数', st.prestigeCount.toLocaleString()],
         ['累計エッセンス', formatNum(st.essenceLifetime)],
@@ -761,28 +812,55 @@ function renderStatsPanel() {
     $('stats-list').innerHTML = rows.map(([k, v]) => `<div class="stat-row"><span>${k}</span><span class="num">${v}</span></div>`).join('');
 }
 
-function showTraitDetails(card) {
+function traitBody(k, v, b) {
+    if (k === 'SPEED') return `生産速度 <b>x${formatMult(Decimal.pow(1.5 * b.wind, v))}</b>`;
+    if (k === 'POWER') return `基礎生産 <b>+${formatNum(v * 10)}</b>`;
+    if (k === 'LUCKY') return `合成時の等級 <b>+${v}</b>`;
+    if (k === 'SHINY') return `最終出力 <b>x${formatMult(Decimal.pow(2, v))}</b>`;
+    return '';
+}
+
+const descItem = (title, body, color) =>
+    `<div class="trait-desc-item"><span class="trait-desc-title"${color ? ` style="color: ${color}"` : ''}>${title}</span><span class="trait-desc-body">${body}</span></div>`;
+
+function showTraitDetails(card, crit = false) {
     const area = $('trait-details');
     if (!card) {
         area.innerHTML = '<p class="description-placeholder">コアに触れて解析を開始してください</p>';
         return;
     }
     const b = elementBoosts(card);
-    let html = `<div class="trait-desc-item"><span class="trait-desc-title">等級 ${card.level}</span><span class="trait-desc-body">等級ボーナス <b>x${(1 + (card.level - 1) * b.earth).toFixed(2)}</b>・出力 <b class="num">${formatNum(cardOutput(card))}</b></span></div>`;
+    let html = crit ? descItem('大成功', `等級 <b>+${CRIT_LEVEL_BONUS}</b>・基礎生産 <b>x${CRIT_BASE_MULT}</b>`, 'var(--crit)') : '';
+    html += `<div class="trait-desc-item"><span class="trait-desc-title">等級 ${card.level}</span><span class="trait-desc-body">等級ボーナス <b>x${(1 + (card.level - 1) * b.earth).toFixed(2)}</b>・出力 <b class="num">${formatNum(cardOutput(card))}</b></span></div>`;
     const els = b.isAll ? [ELEMENTS.ALL] : card.elements.filter(e => e !== ELEMENTS.NORMAL);
     els.forEach(e => {
         html += `<div class="trait-desc-item"><span class="trait-desc-title" style="color: ${ELEMENT_INFO[e].color}">${ELEMENT_INFO[e].name}</span><span class="trait-desc-body">${ELEMENT_INFO[e].desc}</span></div>`;
     });
     Object.entries(card.traits).forEach(([k, v]) => {
-        if (v <= 0) return;
-        let body = '';
-        if (k === 'SPEED') body = `生産速度 <b>x${formatMult(Decimal.pow(1.5 * b.wind, v))}</b>`;
-        else if (k === 'POWER') body = `基礎生産 <b>+${formatNum(v * 10)}</b>`;
-        else if (k === 'LUCKY') body = `合成時の等級 <b>+${v}</b>`;
-        else if (k === 'SHINY') body = `最終出力 <b>x${formatMult(Decimal.pow(2, v))}</b>`;
-        html += `<div class="trait-desc-item"><span class="trait-desc-title">${POTENTIALS[k].name} Lv.${v}</span><span class="trait-desc-body">${body}</span></div>`;
+        if (v > 0) html += descItem(`${POTENTIALS[k].name} Lv.${v}`, traitBody(k, v, b));
     });
     area.innerHTML = html;
+}
+
+// 選んだ 2 つを合成するとどうなるかを出す
+function showFusionPreview(cardA, cardB) {
+    const r = fusionResult(cardA, cardB);
+    const rc = fusionResult(cardA, cardB, true);
+    const theme = themeOf(r);
+    const before = cardOutput(cardA).add(cardOutput(cardB));
+    let html = descItem('合成の予測', `等級 <b>${cardA.level}</b> + <b>${cardB.level}</b> → <b>${r.level}</b>`, 'var(--purple-400)');
+    html += descItem('属性', r.elements.map(e => ELEMENT_INFO[e].name).join('･'), theme.color);
+    const traits = Object.entries(r.traits).filter(([, v]) => v > 0);
+    if (traits.length) html += descItem('潜在能力', traits.map(([k, v]) => `${POTENTIALS[k].name} Lv.${v}`).join('・'));
+    html += descItem('出力', `<b class="num">${formatNum(before)}</b> → <b class="num">${formatNum(cardOutput(r))}</b>`);
+    html += descItem(`大成功 ${Math.round(CRIT_CHANCE * 100)}%`, `等級 <b>${rc.level}</b>・出力 <b class="num">${formatNum(cardOutput(rc))}</b>`, 'var(--crit)');
+    $('trait-details').innerHTML = html;
+}
+
+function showBulkResult(count, crits) {
+    let html = descItem('まとめて合成', `<b>${count}</b> 回合成しました`, 'var(--purple-400)');
+    if (crits > 0) html += descItem('大成功', `<b>${crits}</b> 回`, 'var(--crit)');
+    $('trait-details').innerHTML = html;
 }
 
 function updateSlot(el, id) {
@@ -801,8 +879,10 @@ function handleSelectCard(id) {
     if (state.selectedCardIds.includes(id)) state.selectedCardIds = state.selectedCardIds.filter(i => i !== id);
     else if (state.selectedCardIds.length < 2) state.selectedCardIds.push(id);
     else state.selectedCardIds[1] = id;
-    // タップでも詳細が見えるように
-    showTraitDetails(card);
+    // タップでも詳細が見えるように。2 つそろったら合成の予測を出す
+    const [a, b] = state.selectedCardIds.map(i => state.cards.find(c => c.id === i));
+    if (a && b) showFusionPreview(a, b);
+    else showTraitDetails(card);
     render();
 }
 
@@ -925,6 +1005,7 @@ async function init() {
         'buy-card-btn': handleBuyCard,
         'buy-special-btn': handleBuySpecialCard,
         'fuse-btn': handleFusion,
+        'bulk-fuse-btn': handleBulkFusion,
         'prestige-btn': handlePrestige,
         'transcendence-btn': handleTranscendence,
         'save-btn': () => saveGame(true),
