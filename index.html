@@ -10,7 +10,17 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>FUSION CORE</title>
-  <link rel="stylesheet" href="style.css?v=4.8">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FUSION CORE">
+  <meta property="og:title" content="FUSION CORE">
+  <meta property="og:description" content="魔導コアを製造して合成を繰り返し、エネルギーを極限まで高めていくインクリメンタルゲーム。">
+  <meta property="og:url" content="https://arata-a3.github.io/FusionCore/">
+  <meta property="og:image" content="https://arata-a3.github.io/FusionCore/og-image.png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta property="og:locale" content="ja_JP">
+  <meta name="twitter:card" content="summary">
+  <link rel="stylesheet" href="style.css?v=4.9">
 </head>
 
 <body>
@@ -187,7 +197,7 @@
 
     <footer class="main-footer">
       <div id="game-status">量子状態: 安定</div>
-      <span id="app-version">v4.8</span>
+      <span id="app-version">v4.9</span>
     </footer>
   </div>
 
@@ -252,10 +262,10 @@
   </dialog>
 
   <script src="lib/break_infinity.min.js"></script>
-  <script src="save-store.js?v=4.8"></script>
-  <script src="icons.js?v=4.8"></script>
-  <script src="version-history.js?v=4.8"></script>
-  <script src="script.js?v=4.8"></script>
+  <script src="save-store.js?v=4.9"></script>
+  <script src="icons.js?v=4.9"></script>
+  <script src="version-history.js?v=4.9"></script>
+  <script src="script.js?v=4.9"></script>
   <script>
     VersionHistory.attach(document.getElementById('app-version'), 'version.json');
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

@@ -128,6 +128,26 @@ test('起動: エラーなく開き、版がそろっている', async () => {
     `);
 });
 
+test('絵文字: 画面とコードに絵文字がない', async () => {
+    await open();
+    await run(`
+        for (const id of ['shop-dialog', 'achievements-dialog', 'stats-dialog', 'data-dialog']) { openDialog(id); closeDialogs(); }
+        const texts = [document.body.innerText, ...await Promise.all(['index.html', 'script.js', 'icons.js', 'version.json'].map(async f => (await fetch(f)).text()))];
+        const found = [...new Set(texts.join('').match(/\\p{Extended_Pictographic}/gu) || [])];
+        eq(found.join(''), '', '絵文字');
+    `);
+});
+
+test('OGP: 説明が meta・manifest・OGP でそろい、画像がある', async () => {
+    await open();
+    await run(`
+        const d = document.querySelector('meta[name="description"]').content;
+        eq(document.querySelector('meta[property="og:description"]').content, d, 'og:description');
+        eq((await (await fetch('manifest.webmanifest')).json()).description, d, 'manifest');
+        ok((await fetch('og-image.png')).ok, 'og-image.png');
+    `);
+});
+
 test('クリック: エネルギーが増え、数字が浮かぶ', async () => {
     await open();
     await clickEl('#core-hub');
@@ -143,6 +163,7 @@ test('製造と合成: 合成で光り、実績が付く', async () => {
         state.points = D(1000); render();
         $('buy-card-btn').click(); $('buy-card-btn').click();
         eq(state.cards.length, 2, '2 個製造'); eq(state.stats.cardsBought, 2, '製造数');
+        rollCrit = () => false; // 大成功は起こさない
         handleSelectCard(state.cards[0].id); handleSelectCard(state.cards[1].id);
         $('fuse-btn').click();
         eq(state.cards.length, 1, '合成で 1 個'); eq(state.cards[0].level, 2, '等級');

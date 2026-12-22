@@ -1,5 +1,5 @@
 // --- 版 ---
-const APP_VERSION = '4.8';
+const APP_VERSION = '4.9';
 
 // --- 定数・設定 ---
 
@@ -802,7 +802,7 @@ function renderStatsPanel() {
         ['コアを叩いた回数', state.totalClicks.toLocaleString()],
         ['製造したコア', st.cardsBought.toLocaleString()],
         ['合成した回数', st.fusionsPerformed.toLocaleString()],
-        ['合成の大成功', st.critFusions.toLocaleString()],
+        ['大成功した回数', st.critFusions.toLocaleString()],
         ['最高の等級', st.maxLevel.toLocaleString()],
         ['昇華した回数', st.prestigeCount.toLocaleString()],
         ['累計エッセンス', formatNum(st.essenceLifetime)],
