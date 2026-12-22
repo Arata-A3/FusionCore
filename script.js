@@ -1,5 +1,5 @@
 // --- 版 ---
-const APP_VERSION = '5.1';
+const APP_VERSION = '5.2';
 
 // --- 定数・設定 ---
 

@@ -365,6 +365,31 @@ test('明るさの初め: 初めての人は端末に合わせ、前から遊ん
     }
 });
 
+for (const [w, h] of [[2560, 1305], [1366, 768], [390, 844]]) {
+    test(`コアの札とコアの枠が欠けない: ${w}x${h}`, async () => {
+        await open({ width: w, height: h });
+        await run(`
+            state.cards = [{ ...makeNormalCard(), level: 300, elements: ['fire', 'water', 'wind'], traits: { POWER: 13, LUCKY: 13, SHINY: 15, SPEED: 12 } }];
+            invalidateProduction(); render();
+            const card = rect(document.querySelector('.game-card'));
+            document.querySelectorAll('.game-card .trait-badge, .game-card .card-level').forEach(b => {
+                const r = rect(b); ok(r.left >= card.left && r.right <= card.right + 0.5 && r.bottom <= card.bottom, '札がコアからはみ出す ' + b.textContent);
+            });
+        `);
+        // 本物のマウスでコアを指したときに、枠が欠けたり横にスクロールしたりしない
+        const p = await run(`const r = rect($('core-hub')); return { x: r.left + r.width / 2, y: r.top + r.height / 2 };`);
+        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y });
+        await sleep(350);
+        await run(`
+            const lp = document.querySelector('.left-panel');
+            ok(lp.scrollWidth <= lp.clientWidth, '左の欄が横にスクロールする ' + lp.scrollWidth + ' > ' + lp.clientWidth);
+            const c = rect($('core-hub')), l = rect(lp);
+            ok(c.left >= l.left - 0.5 && c.right <= l.right + 0.5 && c.top >= l.top - 0.5, 'コアの枠が左の欄で欠ける');
+        `);
+        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 1 });
+    });
+}
+
 for (const [w, h] of [[1366, 768], [390, 844], [360, 740], [667, 375]]) {
     test(`数字の枠が動かない: ${w}x${h}`, async () => {
         await open({ width: w, height: h });

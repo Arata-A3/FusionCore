@@ -378,7 +378,6 @@ input:checked+.slider:before {
 
 .core-hub:hover {
     background: rgba(129, 140, 248, 0.1);
-    transform: scale(1.02);
     border-color: var(--indigo-400);
 }
 
@@ -757,7 +756,8 @@ input:checked+.slider:before {
 .card-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
+    gap: 0.25rem;
     margin-bottom: 0.5rem;
 }
 
@@ -773,7 +773,10 @@ input:checked+.slider:before {
 
 .card-traits {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 0.15rem;
+    min-width: 0;
 }
 
 .trait-badge {
