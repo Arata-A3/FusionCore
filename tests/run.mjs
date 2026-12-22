@@ -164,6 +164,7 @@ test('製造と合成: 合成で光り、実績が付く', async () => {
         $('buy-card-btn').click(); $('buy-card-btn').click();
         eq(state.cards.length, 2, '2 個製造'); eq(state.stats.cardsBought, 2, '製造数');
         rollCrit = () => false; // 大成功は起こさない
+        state.cards.forEach(c => { c.traits = {}; }); // 強運で等級が変わらないように
         handleSelectCard(state.cards[0].id); handleSelectCard(state.cards[1].id);
         $('fuse-btn').click();
         eq(state.cards.length, 1, '合成で 1 個'); eq(state.cards[0].level, 2, '等級');
@@ -372,7 +373,9 @@ for (const [w, h] of [[2560, 1305], [1366, 768], [390, 844]]) {
             state.cards = [{ ...makeNormalCard(), level: 300, elements: ['fire', 'water', 'wind'], traits: { POWER: 13, LUCKY: 13, SHINY: 15, SPEED: 12 } }];
             invalidateProduction(); render();
             const card = rect(document.querySelector('.game-card'));
-            document.querySelectorAll('.game-card .trait-badge, .game-card .card-level').forEach(b => {
+            ok(document.querySelectorAll('.game-card .card-trait').length === 4, '潜在能力が 4 行ある');
+            ok(document.querySelector('.game-card').innerText.includes('輝光'), '潜在能力の名前が出る');
+            document.querySelectorAll('.game-card .card-trait, .game-card .card-level, .game-card .card-production').forEach(b => {
                 const r = rect(b); ok(r.left >= card.left && r.right <= card.right + 0.5 && r.bottom <= card.bottom, '札がコアからはみ出す ' + b.textContent);
             });
         `);

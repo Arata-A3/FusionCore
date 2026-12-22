@@ -773,23 +773,31 @@ input:checked+.slider:before {
 
 .card-traits {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.15rem;
-    min-width: 0;
+    flex-direction: column;
+    gap: 1px;
+    margin: 0.3rem 0;
 }
 
-.trait-badge {
-    font-size: 0.75rem;
-    font-weight: 900;
-    width: 14px;
-    height: 14px;
+.card-trait {
     display: flex;
     align-items: center;
-    justify-content: center;
-    border-radius: 2px;
-    background: var(--pink-400);
-    color: black;
+    gap: 0.2rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--pink-400);
+    white-space: nowrap;
+}
+
+.card-trait .ic {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+}
+
+.card-trait b {
+    margin-left: auto;
+    color: var(--text);
 }
 
 .card-type {
@@ -1101,19 +1109,6 @@ input:checked+.slider:before {
     height: 32px;
 }
 
-.trait-badge {
-    width: auto;
-    min-width: 14px;
-    padding: 0 3px;
-    gap: 1px;
-    height: 16px;
-}
-
-.trait-badge .ic {
-    width: 10px;
-    height: 10px;
-}
-
 .card-production .num {
     color: var(--text);
 }
@@ -1331,7 +1326,8 @@ input:checked+.slider:before {
 
     .game-card {
         width: auto;
-        height: 132px;
+        height: auto;
+        min-height: 132px;
         padding: 0.5rem;
     }
 

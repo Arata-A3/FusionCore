@@ -1,5 +1,5 @@
 // --- 版 ---
-const APP_VERSION = '5.2';
+const APP_VERSION = '5.3';
 
 // --- 定数・設定 ---
 
@@ -673,12 +673,15 @@ function renderCards() {
         el.dataset.id = card.id;
         el.setAttribute('aria-pressed', isSel ? 'true' : 'false');
         const theme = themeOf(card);
-        const traitsHtml = Object.entries(card.traits).filter(([, v]) => v > 0)
-            .map(([k, v]) => `<span class="trait-badge" title="${POTENTIALS[k].name} Lv.${v}">${icon(POTENTIALS[k].icon)}${v}</span>`).join('');
+        // 潜在能力があれば、属性の絵の代わりに名前と Lv の一覧を出す
+        const traits = Object.entries(card.traits).filter(([, v]) => v > 0);
+        const middle = traits.length
+            ? `<div class="card-traits">${traits.map(([k, v]) => `<div class="card-trait">${icon(POTENTIALS[k].icon)}<span>${POTENTIALS[k].name}</span><b class="num">Lv.${v}</b></div>`).join('')}</div>`
+            : `<div class="card-icon" style="color: ${theme.color}">${icon(theme.icon)}</div>`;
         el.innerHTML = `
-            <div class="card-header"><div class="card-level">L${card.level}</div><div class="card-traits">${traitsHtml}</div></div>
+            <div class="card-header"><div class="card-level">L${card.level}</div></div>
             <div class="card-type" style="color: ${theme.color}">${card.elements.map(e => ELEMENT_INFO[e].name).join('･')}</div>
-            <div class="card-icon" style="color: ${theme.color}">${icon(theme.icon)}</div>
+            ${middle}
             <div class="card-production"><span>出力</span><span class="num">${formatNum(cardOutput(card))}</span></div>
         `;
         el.addEventListener('click', () => handleSelectCard(card.id));
